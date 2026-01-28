@@ -11,9 +11,6 @@
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <!-- HTML2PDF pour générer le PDF -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;900&display=swap" rel="stylesheet">
 
@@ -102,32 +99,33 @@
         .reveal { opacity: 0; transform: translateY(30px); transition: all 0.8s ease-out; }
         .reveal.active { opacity: 1; transform: translateY(0); }
 
-        /* --- STYLES CV PDF (Caché sur le site) --- */
-        #cv-template {
-            position: absolute;
-            left: -9999px;
-            top: 0;
-            width: 210mm;
-            min-height: 297mm;
-            background: white;
-            color: #1e293b;
-            font-family: 'Inter', sans-serif;
-            display: grid;
-            grid-template-columns: 32% 68%;
+        /* --- MODAL --- */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
         }
-        
-        .cv-sidebar {
-            background-color: #0f172a; /* Slate 900 */
-            color: white;
-            padding: 30px;
-            -webkit-print-color-adjust: exact;
+        .modal.active { opacity: 1; visibility: visible; }
+        .modal-content {
+            background: #0f172a;
+            border: 1px solid #22d3ee;
+            padding: 2rem;
+            border-radius: 1rem;
+            max-width: 600px;
+            width: 90%;
+            transform: scale(0.9);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 0 30px rgba(6, 182, 212, 0.2);
         }
-        
-        .cv-main {
-            background-color: white;
-            padding: 40px;
-            -webkit-print-color-adjust: exact;
-        }
+        .modal.active .modal-content { transform: scale(1); }
     </style>
 </head>
 <body class="selection:bg-cyan-500/30 selection:text-cyan-200 loading">
@@ -137,14 +135,34 @@
         <canvas id="particle-canvas"></canvas>
     </div>
 
+    <!-- MODAL AVIS -->
+    <div id="review-modal" class="modal" onclick="closeModal(event)">
+        <div class="modal-content relative">
+            <button onclick="closeModal(event, true)" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+            <div class="flex items-center gap-4 mb-6">
+                <div id="modal-avatar" class="w-12 h-12 bg-cyan-900 rounded-full flex items-center justify-center text-cyan-400 font-bold text-lg"></div>
+                <div>
+                    <h3 id="modal-author" class="text-xl font-bold text-white"></h3>
+                    <p id="modal-role" class="text-sm text-cyan-400 font-mono"></p>
+                </div>
+            </div>
+            <div class="relative">
+                <i data-lucide="quote" class="w-8 h-8 text-slate-700 absolute -top-2 -left-2"></i>
+                <p id="modal-text" class="text-slate-300 italic leading-relaxed pl-6 pt-2"></p>
+            </div>
+        </div>
+    </div>
+
     <!-- CONTENU DU SITE -->
     <div id="main-wrapper">
         <canvas id="bgCanvas" class="fixed top-0 left-0 w-full h-full -z-10 no-print"></canvas>
 
         <!-- NAVIGATION -->
-        <nav class="fixed top-0 w-full z-50 backdrop-blur-md border-b border-white/5 bg-slate-950/80 no-print transition-all duration-300" id="navbar">
+        <nav class="fixed top-0 w-full z-50 backdrop-blur-md border-b border-white/5 bg-slate-950/80 transition-all duration-300" id="navbar">
             <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-                <div class="flex items-center gap-2 cursor-pointer nav-scroll-top">
+                <div class="flex items-center gap-2 cursor-pointer nav-scroll-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
                     <div class="w-8 h-8 rounded bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-white shadow-lg">J</div>
                     <span class="font-bold text-xl tracking-wider text-white">ZORGUI</span>
                 </div>
@@ -184,7 +202,8 @@
                 <div class="relative w-40 h-40 md:w-48 md:h-48 mx-auto mb-10 group cursor-pointer reveal active">
                     <div class="absolute inset-0 rounded-full border-2 border-dashed border-cyan-500/30 animate-spin-slow"></div>
                     <div class="absolute inset-2 rounded-full overflow-hidden border-2 border-cyan-500/50 shadow-[0_0_30px_rgba(6,182,212,0.3)] bg-slate-900 group-hover:shadow-[0_0_50px_rgba(6,182,212,0.6)] transition-all duration-500">
-                        <img src="imagejad.jpg" alt="Jâd Zorgui" class="w-full h-full object-cover object-center grayscale opacity-90 group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500">
+                        <!-- !!! IMPORTANT : PLACEZ VOTRE PHOTO 'imagejad.jpeg' DANS LE MÊME DOSSIER !!! -->
+                        <img src="imagejad.jpeg" alt="Jâd Zorgui" class="w-full h-full object-cover object-center grayscale opacity-90 group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500">
                     </div>
                 </div>
 
@@ -217,9 +236,12 @@
                     <a href="#projets" class="nav-link px-8 py-4 rounded-lg font-bold text-sm tracking-widest uppercase bg-cyan-600 text-white shadow-lg shadow-cyan-500/30 hover:bg-cyan-500 transition-all hover:scale-105">
                         <span data-i18n="hero.cta_projects">Voir mes projets</span>
                     </a>
-                    <button onclick="downloadPDF()" class="px-8 py-4 rounded-lg font-bold text-sm tracking-widest uppercase bg-slate-800 border border-slate-600 text-slate-300 hover:bg-slate-700 hover:text-white transition-all flex items-center gap-2 hover:scale-105 cursor-pointer">
+                    
+                    <!-- !!! BOUTON DE TÉLÉCHARGEMENT DIRECT !!! -->
+                    <!-- Assurez-vous que le fichier 'CV_Jad_Zorgui.pdf' est dans le même dossier -->
+                    <a href="CV_Jad_Zorgui.pdf" download class="px-8 py-4 rounded-lg font-bold text-sm tracking-widest uppercase bg-slate-800 border border-slate-600 text-slate-300 hover:bg-slate-700 hover:text-white transition-all flex items-center gap-2 hover:scale-105 cursor-pointer">
                         <i data-lucide="download" class="w-4 h-4"></i> <span data-i18n="hero.cta_cv">Télécharger CV</span>
-                    </button>
+                    </a>
                 </div>
             </div>
             
@@ -231,203 +253,146 @@
             </div>
         </section>
 
-        <!-- (LE RESTE DU SITE EST IDENTIQUE À LA VERSION PRÉCÉDENTE MAIS JE L'INCLUS POUR ÊTRE COMPLET) -->
+        <!-- STATS -->
         <section class="py-20 border-y border-white/5 bg-slate-950/50 no-print reveal">
             <div class="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-px bg-slate-800/50 rounded-xl overflow-hidden shadow-2xl">
                 <div class="bg-slate-950 p-8 text-center group hover:bg-slate-900 transition-colors"><i data-lucide="briefcase" class="w-8 h-8 text-cyan-600 mx-auto mb-4 opacity-70 transition-transform"></i><h3 class="text-4xl font-bold text-white mb-2">5 ans</h3><p class="text-slate-500 text-xs font-bold uppercase tracking-widest" data-i18n="stats.exp">Expérience</p></div>
                 <div class="bg-slate-950 p-8 text-center group hover:bg-slate-900 transition-colors"><i data-lucide="play" class="w-8 h-8 text-cyan-600 mx-auto mb-4 opacity-70 transition-transform"></i><h3 class="text-4xl font-bold text-white mb-2">50+</h3><p class="text-slate-500 text-xs font-bold uppercase tracking-widest" data-i18n="stats.projects">Projets</p></div>
-                <div class="bg-slate-950 p-8 text-center group hover:bg-slate-900 transition-colors"><i data-lucide="globe" class="w-8 h-8 text-cyan-600 mx-auto mb-4 opacity-70 transition-transform"></i><h3 class="text-4xl font-bold text-white mb-2">3</h3><p class="text-slate-500 text-xs font-bold uppercase tracking-widest" data-i18n="stats.lang">Langues</p></div>
-                <div class="bg-slate-950 p-8 text-center group hover:bg-slate-900 transition-colors"><i data-lucide="map" class="w-8 h-8 text-cyan-600 mx-auto mb-4 opacity-70 transition-transform"></i><h3 class="text-4xl font-bold text-white mb-2">🇫🇷 🇴🇲</h3><p class="text-slate-500 text-xs font-bold uppercase tracking-widest" data-i18n="stats.intl">Expériences Inter.</p></div>
+                <div class="bg-slate-950 p-8 text-center group hover:bg-slate-900 transition-colors"><i data-lucide="globe" class="w-8 h-8 text-cyan-600 mx-auto mb-4 opacity-70 transition-transform"></i><h3 class="text-4xl font-bold text-white mb-2">4</h3><p class="text-slate-500 text-xs font-bold uppercase tracking-widest" data-i18n="stats.lang">Langues</p></div>
+                <div class="bg-slate-950 p-8 text-center group hover:bg-slate-900 transition-colors"><i data-lucide="map" class="w-8 h-8 text-cyan-600 mx-auto mb-4 opacity-70 transition-transform"></i><h3 class="text-2xl font-bold text-white mb-2 flex items-center justify-center gap-2 mt-2">France / Oman</h3><p class="text-slate-500 text-xs font-bold uppercase tracking-widest" data-i18n="stats.intl">Expériences Inter.</p></div>
             </div>
         </section>
 
-        <section id="projets" class="py-32 relative no-print"><div class="max-w-7xl mx-auto px-6"><div class="mb-16 text-center reveal"><h2 class="text-4xl md:text-6xl font-black uppercase bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-emerald-600 mb-4" data-i18n="sections.projects.title">Success Stories</h2><p class="text-slate-400 text-lg" data-i18n="sections.projects.subtitle">Projets à fort impact</p></div><div class="grid grid-cols-1 md:grid-cols-3 gap-8"><div class="neon-border rounded-xl p-8 flex flex-col h-full reveal hover:bg-slate-800/50 cursor-pointer tilt-card"><div class="tech-corner tc-tl"></div><div class="tech-corner tc-tr"></div><div class="tech-corner tc-bl"></div><div class="tech-corner tc-br"></div><div class="flex justify-between items-start mb-4"><span class="px-3 py-1 text-xs font-bold rounded bg-gradient-to-r from-green-400 to-emerald-600 text-white">TotalEnergies</span><i data-lucide="external-link" class="w-5 h-5 text-slate-500 hover:text-cyan-400 cursor-pointer"></i></div><h3 class="text-2xl font-bold text-white mb-2" data-i18n="projects.p1.title">Optimisation E-Learning</h3><div class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400 mb-4" data-i18n="projects.p1.metric">150k€ Économisés</div><p class="text-slate-400 text-sm leading-relaxed mb-6 flex-grow" data-i18n="projects.p1.desc">Création complète d'un système de formation digital et distribution de badges.</p><div class="flex flex-wrap gap-2"><span class="text-xs text-slate-500 font-mono bg-slate-950 px-2 py-1 rounded border border-white/5">#GestionProjet</span><span class="text-xs text-slate-500 font-mono bg-slate-950 px-2 py-1 rounded border border-white/5">#ROI</span></div></div><div class="neon-border rounded-xl p-8 flex flex-col h-full reveal cursor-pointer tilt-card" style="transition-delay: 100ms;"><div class="tech-corner tc-tl"></div><div class="tech-corner tc-tr"></div><div class="tech-corner tc-bl"></div><div class="tech-corner tc-br"></div><div class="flex justify-between items-start mb-4"><span class="px-3 py-1 text-xs font-bold rounded bg-gradient-to-r from-blue-400 to-indigo-600 text-white">Création</span><i data-lucide="play-circle" class="w-5 h-5 text-slate-500 hover:text-cyan-400 cursor-pointer"></i></div><h3 class="text-2xl font-bold text-white mb-2" data-i18n="projects.p2.title">Digital Factory</h3><div class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-indigo-400 mb-4" data-i18n="projects.p2.metric">50+ Vidéos</div><p class="text-slate-400 text-sm leading-relaxed mb-6 flex-grow" data-i18n="projects.p2.desc">Production massive de tutoriels et webinars.</p><div class="flex flex-wrap gap-2"><span class="text-xs text-slate-500 font-mono bg-slate-950 px-2 py-1 rounded border border-white/5">#AdobePremiere</span><span class="text-xs text-slate-500 font-mono bg-slate-950 px-2 py-1 rounded border border-white/5">#Pédagogie</span></div></div><div class="neon-border rounded-xl p-8 flex flex-col h-full reveal cursor-pointer tilt-card" style="transition-delay: 200ms;"><div class="tech-corner tc-tl"></div><div class="tech-corner tc-tr"></div><div class="tech-corner tc-bl"></div><div class="tech-corner tc-br"></div><div class="flex justify-between items-start mb-4"><span class="px-3 py-1 text-xs font-bold rounded bg-gradient-to-r from-orange-400 to-red-600 text-white">Vignal Artru</span><i data-lucide="trending-up" class="w-5 h-5 text-slate-500 hover:text-cyan-400 cursor-pointer"></i></div><h3 class="text-2xl font-bold text-white mb-2" data-i18n="projects.p3.title">Stratégie 360°</h3><div class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-red-400 mb-4" data-i18n="projects.p3.metric">Croissance SEO</div><p class="text-slate-400 text-sm leading-relaxed mb-6 flex-grow" data-i18n="projects.p3.desc">Refonte de la visibilité numérique : SEO, SEA.</p><div class="flex flex-wrap gap-2"><span class="text-xs text-slate-500 font-mono bg-slate-950 px-2 py-1 rounded border border-white/5">#SEO</span><span class="text-xs text-slate-500 font-mono bg-slate-950 px-2 py-1 rounded border border-white/5">#B2B</span></div></div></div></div></section>
-        <section id="parcours" class="py-32 relative bg-slate-900/30 no-print"><div class="max-w-5xl mx-auto px-6 relative"><div class="text-center mb-16 reveal"><h2 class="text-4xl font-black uppercase text-white mb-2" data-i18n="sections.journey.title">Parcours</h2><div class="flex justify-center gap-4 mt-6"><button onclick="switchTab('exp')" id="tab-exp" class="px-6 py-2 rounded-full text-sm font-bold bg-cyan-600 text-white transition-all shadow-lg">Expériences</button><button onclick="switchTab('edu')" id="tab-edu" class="px-6 py-2 rounded-full text-sm font-bold bg-slate-800 text-slate-400 hover:text-white transition-all">Formation</button></div></div><div class="absolute left-6 md:left-[25%] top-40 bottom-20 w-px bg-gradient-to-b from-transparent via-cyan-900 to-transparent hidden md:block"></div><div id="content-exp" class="space-y-12"><div class="relative reveal"><div class="neon-border bg-slate-900/80 p-8 rounded-xl relative group tilt-card"><div class="tech-corner tc-tl"></div><div class="tech-corner tc-tr"></div><div class="tech-corner tc-bl"></div><div class="tech-corner tc-br"></div><div class="absolute top-0 right-0 bg-cyan-900/50 text-cyan-400 text-[10px] font-bold px-3 py-1 rounded-bl-xl border-l border-b border-cyan-500/30">★ TARGET ACHIEVED</div><div class="flex flex-col md:flex-row gap-8 relative z-10"><div class="md:w-1/4 flex flex-col justify-start md:text-right"><span class="font-mono text-cyan-400 text-sm mb-1 block">Sept 2025 - Présent</span><h3 class="text-xl font-bold text-white mb-1">TotalEnergies</h3><div class="text-xs text-slate-500 flex items-center md:justify-end gap-1"><i data-lucide="map-pin" class="w-3 h-3"></i> La Mède</div></div><div class="md:w-3/4 pl-6 border-l-2 border-slate-700/50 md:border-l-0 md:pl-8"><h4 class="text-lg font-bold text-white mb-3 flex items-center gap-2" data-i18n="exp.role1">Chargé de Marketing Digital (CDD)</h4><p class="text-slate-400 mb-6 text-sm leading-relaxed" data-i18n="exp.desc1">Recruté en CDD suite au succès de mon alternance.</p><ul class="space-y-2 text-sm text-slate-300"><li class="flex gap-2"><span class="text-cyan-500">›</span> <span data-i18n="exp.ach1_1">Gestion de projet à 100% en autonomie</span></li><li class="flex gap-2"><span class="text-cyan-500">›</span> <span data-i18n="exp.ach1_2">Création d'un système E-learning complet</span></li><li class="flex gap-2"><span class="text-cyan-500">›</span> <span data-i18n="exp.ach1_3">Déploiement d'un système de distribution de badges</span></li></ul></div></div></div></div><div class="relative reveal"><div class="neon-border bg-slate-900/80 p-8 rounded-xl relative group tilt-card"><div class="tech-corner tc-tl"></div><div class="tech-corner tc-tr"></div><div class="tech-corner tc-bl"></div><div class="tech-corner tc-br"></div><div class="absolute top-0 right-0 bg-slate-800/50 text-slate-400 text-[10px] font-bold px-3 py-1 rounded-bl-xl border-l border-b border-white/10">IN PROGRESS</div><div class="flex flex-col md:flex-row gap-8 relative z-10"><div class="md:w-1/4 flex flex-col justify-start md:text-right"><span class="font-mono text-cyan-400 text-sm mb-1 block">2023 - 2025</span><h3 class="text-xl font-bold text-white mb-1">TotalEnergies</h3></div><div class="md:w-3/4 pl-6 border-l-2 border-slate-700/50 md:border-l-0 md:pl-8"><h4 class="text-lg font-bold text-white mb-3 flex items-center gap-2" data-i18n="exp.role2">Alternant Digital & Excellence Ops</h4><ul class="space-y-3 text-sm text-slate-300"><li class="flex gap-2 items-center text-green-400 font-bold bg-green-900/20 p-2 rounded border border-green-500/30 w-fit"><i data-lucide="trending-up" class="w-4 h-4"></i> <span data-i18n="exp.ach2_1">Pilotage projet : 150 000€ économisés</span></li><li class="flex gap-2"><span class="text-cyan-500">›</span> <span data-i18n="exp.ach2_2">Création de +50 supports vidéo pédagogiques</span></li><li class="flex gap-2"><span class="text-cyan-500">›</span> <span data-i18n="exp.ach2_3">Digitalisation massive des supports de formation</span></li></ul></div></div></div></div><div class="relative reveal"><div class="neon-border bg-slate-900/80 p-8 rounded-xl relative group tilt-card"><div class="tech-corner tc-tl"></div><div class="tech-corner tc-tr"></div><div class="tech-corner tc-bl"></div><div class="tech-corner tc-br"></div><div class="flex flex-col md:flex-row gap-8 relative z-10"><div class="md:w-1/4 flex flex-col justify-start md:text-right"><span class="font-mono text-cyan-400 text-sm mb-1 block">2021 - 2023</span><h3 class="text-xl font-bold text-white mb-1">Vignal Artru</h3></div><div class="md:w-3/4 pl-6 border-l-2 border-slate-700/50 md:border-l-0 md:pl-8"><h4 class="text-lg font-bold text-white mb-3 flex items-center gap-2" data-i18n="exp.role3">Marketing 360° (Alternance)</h4><p class="text-slate-400 mb-4 text-sm leading-relaxed">Gestion complète de la communication.</p><div class="grid grid-cols-2 gap-2 text-sm text-slate-300"><div class="flex gap-2"><span class="text-cyan-500">›</span> SEO / SEA</div><div class="flex gap-2"><span class="text-cyan-500">›</span> Community Mgmt</div></div></div></div></div></div><div class="relative reveal"><div class="neon-border bg-slate-900/80 p-8 rounded-xl relative group tilt-card"><div class="tech-corner tc-tl"></div><div class="tech-corner tc-tr"></div><div class="tech-corner tc-bl"></div><div class="tech-corner tc-br"></div><div class="flex flex-col md:flex-row gap-8 relative z-10"><div class="md:w-1/4 flex flex-col justify-start md:text-right"><span class="font-mono text-cyan-400 text-sm mb-1 block">Fév 2020</span><h3 class="text-xl font-bold text-white mb-1">Veolia Oman</h3><div class="text-xs text-slate-500 flex items-center md:justify-end gap-1"><i data-lucide="map-pin" class="w-3 h-3"></i> Mascate</div></div><div class="md:w-3/4 pl-6 border-l-2 border-slate-700/50 md:border-l-0 md:pl-8"><h4 class="text-lg font-bold text-white mb-3 flex items-center gap-2" data-i18n="exp.role4">Business Developer (Stage)</h4><p class="text-slate-400 mb-2 text-sm leading-relaxed">Expérience internationale en environnement multiculturel.</p><ul class="space-y-1 text-sm text-slate-300"><li class="flex gap-2"><span class="text-cyan-500">›</span> Anglais professionnel quotidien</li><li class="flex gap-2"><span class="text-cyan-500">›</span> Participation aux appels d'offres</li></ul></div></div></div></div></div><div id="content-edu" class="space-y-8 hidden"><div class="grid md:grid-cols-2 gap-8"><div class="neon-border bg-slate-900/80 p-8 rounded-xl tilt-card"><div class="flex justify-between items-start mb-4"><i data-lucide="graduation-cap" class="w-10 h-10 text-purple-500"></i><span class="text-xs font-mono text-purple-400 border border-purple-500/30 px-2 py-1 rounded">2023 - 2025</span></div><h3 class="text-xl font-bold text-white mb-1">EURIDIS Business School</h3><h4 class="text-purple-200 text-sm font-bold mb-4" data-i18n="edu1">Master Marketing & Digital Business</h4><p class="text-slate-400 text-xs leading-relaxed">Technologies numériques, budget, analyse financière, marketing digital.</p></div><div class="neon-border bg-slate-900/80 p-8 rounded-xl tilt-card"><div class="flex justify-between items-start mb-4"><i data-lucide="graduation-cap" class="w-10 h-10 text-purple-500"></i><span class="text-xs font-mono text-purple-400 border border-purple-500/30 px-2 py-1 rounded">2020 - 2023</span></div><h3 class="text-xl font-bold text-white mb-1">EGC Valence</h3><h4 class="text-purple-200 text-sm font-bold mb-4" data-i18n="edu2">Bachelor Communication & Marketing</h4><p class="text-slate-400 text-xs leading-relaxed">Option secteur DIGITAL. Commerce et gestion.</p></div><div class="neon-border bg-slate-900/80 p-8 rounded-xl tilt-card"><div class="flex justify-between items-start mb-4"><i data-lucide="award" class="w-10 h-10 text-purple-500"></i><span class="text-xs font-mono text-purple-400 border border-purple-500/30 px-2 py-1 rounded">2020</span></div><h3 class="text-xl font-bold text-white mb-1">Lycée Albert Triboulet</h3><h4 class="text-purple-200 text-sm font-bold mb-4" data-i18n="edu3">Baccalauréat Scientifique (Option Info)</h4><p class="text-slate-400 text-xs italic" data-i18n="edu3_detail">Obtenu à 16 ans</p></div><div class="neon-border bg-slate-900/80 p-8 rounded-xl tilt-card"><div class="flex justify-between items-start mb-4"><i data-lucide="award" class="w-10 h-10 text-purple-500"></i><span class="text-xs font-mono text-purple-400 border border-purple-500/30 px-2 py-1 rounded">2017</span></div><h3 class="text-xl font-bold text-white mb-1">Collège</h3><h4 class="text-purple-200 text-sm font-bold mb-4" data-i18n="edu4">Brevet des Collèges</h4><p class="text-slate-400 text-xs italic" data-i18n="edu4_detail">Mention Très Bien</p></div></div></div></div></section><section id="competences" class="py-32 no-print reveal"><div class="max-w-7xl mx-auto px-6"><div class="mb-16 text-center"><h2 class="text-4xl font-black uppercase text-white mb-2" data-i18n="sections.skills.title">Compétences</h2></div><div class="grid grid-cols-1 md:grid-cols-3 gap-8"><div class="md:col-span-2 neon-border bg-slate-900/50 p-8 rounded-xl tilt-card"><h3 class="text-xl font-bold text-white mb-8 flex items-center gap-2 border-b border-white/10 pb-4"><i data-lucide="cpu" class="w-5 h-5 text-cyan-500"></i> <span data-i18n="sections.skills.hard">Hard Skills</span></h3><div class="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-8"><div class="skill-item"><div class="flex justify-between mb-2 text-sm font-bold text-slate-300"><span class="flex items-center gap-2" data-i18n="skills.b2b"><i data-lucide="briefcase" class="w-4 h-4 text-cyan-500"></i> Stratégie B2B & B2C</span><span class="text-cyan-400 font-mono">95%</span></div><div class="flex gap-1 h-2 skill-bar" data-level="95"></div></div><div class="skill-item"><div class="flex justify-between mb-2 text-sm font-bold text-slate-300"><span class="flex items-center gap-2" data-i18n="skills.negociation"><i data-lucide="users" class="w-4 h-4 text-purple-500"></i> Négociation & Vente</span><span class="text-purple-400 font-mono">90%</span></div><div class="flex gap-1 h-2 skill-bar" data-level="90" data-color="purple"></div></div><div class="skill-item"><div class="flex justify-between mb-2 text-sm font-bold text-slate-300"><span class="flex items-center gap-2" data-i18n="skills.inbound"><i data-lucide="target" class="w-4 h-4 text-cyan-500"></i> Inbound Marketing</span><span class="text-cyan-400 font-mono">90%</span></div><div class="flex gap-1 h-2 skill-bar" data-level="90"></div></div><div class="skill-item"><div class="flex justify-between mb-2 text-sm font-bold text-slate-300"><span class="flex items-center gap-2" data-i18n="skills.crm"><i data-lucide="database" class="w-4 h-4 text-purple-500"></i> CRM & Automation</span><span class="text-purple-400 font-mono">85%</span></div><div class="flex gap-1 h-2 skill-bar" data-level="85" data-color="purple"></div></div><div class="skill-item"><div class="flex justify-between mb-2 text-sm font-bold text-slate-300"><span class="flex items-center gap-2" data-i18n="skills.seo"><i data-lucide="globe" class="w-4 h-4 text-cyan-500"></i> SEO / SEA / Ads</span><span class="text-cyan-400 font-mono">90%</span></div><div class="flex gap-1 h-2 skill-bar" data-level="90"></div></div><div class="skill-item"><div class="flex justify-between mb-2 text-sm font-bold text-slate-300"><span class="flex items-center gap-2" data-i18n="skills.social"><i data-lucide="share-2" class="w-4 h-4 text-cyan-500"></i> Social Selling</span><span class="text-cyan-400 font-mono">90%</span></div><div class="flex gap-1 h-2 skill-bar" data-level="90"></div></div><div class="skill-item"><div class="flex justify-between mb-2 text-sm font-bold text-slate-300"><span class="flex items-center gap-2"><i data-lucide="code" class="w-4 h-4 text-cyan-500"></i> HTML / CSS</span><span class="text-cyan-400 font-mono">90%</span></div><div class="flex gap-1 h-2 skill-bar" data-level="90"></div></div><div class="skill-item"><div class="flex justify-between mb-2 text-sm font-bold text-slate-300"><span class="flex items-center gap-2" data-i18n="skills.ia"><i data-lucide="cpu" class="w-4 h-4 text-purple-500"></i> IA & Prompting</span><span class="text-purple-400 font-mono">99%</span></div><div class="flex gap-1 h-2 skill-bar" data-level="99" data-color="purple"></div></div></div></div><div class="space-y-6"><div class="neon-border bg-slate-900/50 p-8 rounded-xl h-full flex flex-col tilt-card"><h3 class="text-lg font-bold text-white mb-6 flex items-center gap-2"><i data-lucide="languages" class="w-5 h-5 text-purple-500"></i> <span data-i18n="sections.skills.lang">Langues</span></h3><div class="grid grid-cols-2 gap-6 justify-items-center mb-8"><div class="lang-ring" data-flag="🇫🇷" data-pct="100" data-level="NATIF" data-i18n-level="lang.natif"></div><div class="lang-ring" data-flag="🇬🇧" data-pct="75" data-level="PRO" data-i18n-level="lang.pro"></div><div class="lang-ring" data-flag="🇪🇸" data-pct="40" data-level="BASE" data-i18n-level="lang.basic" data-color="purple"></div><div class="lang-ring" data-flag="🇸🇦" data-pct="40" data-level="BASE" data-i18n-level="lang.basic" data-color="purple"></div></div><div class="border-t border-white/10 pt-6 mt-auto"><h3 class="text-sm font-bold text-slate-400 mb-4 uppercase tracking-widest" data-i18n="sections.skills.soft">Savoir-Être</h3><div class="flex flex-wrap gap-2" id="soft-skills-container"></div></div></div></div></div></div></section><section id="avis" class="py-32 no-print reveal"><div class="max-w-5xl mx-auto px-6"><SectionTitle class="text-center mb-16"><h2 class="text-4xl font-black uppercase text-white mb-2" data-i18n="sections.reviews.title">Recommandations</h2></SectionTitle><div class="grid md:grid-cols-2 gap-8"><div class="neon-border bg-slate-900/90 p-8 rounded-xl relative tilt-card"><i data-lucide="quote" class="w-10 h-10 text-cyan-900 absolute top-4 left-4"></i><p class="text-slate-300 italic mb-6 relative z-10 leading-relaxed text-sm pt-4" data-i18n="reviews.1">"Jâd s'est imposé comme un véritable moteur..."</p><div class="flex items-center gap-4 border-t border-slate-800 pt-6"><div class="w-10 h-10 bg-slate-800 rounded flex items-center justify-center text-white font-bold text-sm">T</div><div><h4 class="font-bold text-white text-sm">Timof Langenhuijsen</h4><p class="text-[10px] text-cyan-500 uppercase tracking-wider font-bold">TotalEnergies</p></div></div></div><div class="neon-border bg-slate-900/90 p-8 rounded-xl relative tilt-card"><i data-lucide="quote" class="w-10 h-10 text-cyan-900 absolute top-4 left-4"></i><p class="text-slate-300 italic mb-6 relative z-10 leading-relaxed text-sm pt-4" data-i18n="reviews.2">"Jâd a su s'adapter rapidement..."</p><div class="flex items-center gap-4 border-t border-slate-800 pt-6"><div class="w-10 h-10 bg-slate-800 rounded flex items-center justify-center text-white font-bold text-sm">H</div><div><h4 class="font-bold text-white text-sm">Hélène Coulon</h4><p class="text-[10px] text-cyan-500 uppercase tracking-wider font-bold">Veolia Oman</p></div></div></div></div></div></section><section id="contact" class="py-32 bg-slate-950 no-print"><div class="max-w-4xl mx-auto px-6 text-center"><h2 class="text-4xl font-black text-white mb-6" data-i18n="contact.title">Prêt à collaborer ?</h2><p class="text-slate-400 mb-12 max-w-xl mx-auto text-lg" data-i18n="contact.text">Actuellement disponible.</p><div class="flex flex-col md:flex-row gap-6 justify-center items-center mb-10"><a href="mailto:jad.zorgui07@gmail.com" class="px-8 py-4 bg-cyan-600 rounded-lg text-white font-bold hover:bg-cyan-500 transition-all flex items-center gap-2 hover:scale-105 shadow-lg shadow-cyan-500/20"><i data-lucide="mail" class="w-4 h-4"></i> jad.zorgui07@gmail.com</a><a href="tel:+33788408004" class="px-8 py-4 bg-slate-800 border border-slate-600 rounded-lg text-white font-bold hover:bg-slate-700 transition-all flex items-center gap-2 hover:scale-105"><i data-lucide="phone" class="w-4 h-4"></i> +33 7 88 40 80 04</a><a href="https://www.linkedin.com/in/j%C3%A2d-zorgui/" target="_blank" class="px-8 py-4 bg-slate-800 border border-slate-600 rounded-lg text-white font-bold hover:bg-slate-700 transition-all flex items-center gap-2 hover:scale-105"><i data-lucide="linkedin" class="w-4 h-4"></i> LinkedIn</a></div><div class="text-slate-500 text-sm flex flex-col items-center gap-2"><div>Aix-en-Provence <span class="text-cyan-500 mx-2">•</span> Digital Portfolio</div><div class="flex items-center gap-2 text-slate-400 border border-slate-800 px-3 py-1 rounded-full text-xs"><i data-lucide="car" class="w-3 h-3"></i> Permis B, A2, A</div></div></div></section>
-    </div>
+        <!-- PROJETS PHARES -->
+        <section id="projets" class="py-32 relative no-print">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="mb-16 text-center reveal">
+                    <h2 class="text-4xl md:text-6xl font-black uppercase bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-emerald-600 mb-4" data-i18n="sections.projects.title">Success Stories</h2>
+                    <p class="text-slate-400 text-lg" data-i18n="sections.projects.subtitle">Projets à fort impact</p>
+                </div>
 
-    <!-- CV TEMPLATE (POUR PDF) -->
-    <div id="cv-template">
-        <!-- Sidebar Gauche -->
-        <div class="cv-sidebar">
-            <!-- Photo -->
-            <div style="width: 120px; height: 120px; border-radius: 50%; overflow: hidden; border: 4px solid white; margin: 0 auto 30px auto; box-shadow: 0 4px 10px rgba(0,0,0,0.2);">
-                <img src="imagejad.jpg" style="width: 100%; height: 100%; object-fit: cover; object-position: center;">
-            </div>
-
-            <!-- Contact -->
-            <div style="margin-bottom: 30px; font-size: 14px; line-height: 1.6;">
-                <div style="display: flex; align-items: center; margin-bottom: 10px;">
-                    <span style="color: #22d3ee; margin-right: 10px; width: 20px;">✉️</span> jad.zorgui07@gmail.com
-                </div>
-                <div style="display: flex; align-items: center; margin-bottom: 10px;">
-                    <span style="color: #22d3ee; margin-right: 10px; width: 20px;">📞</span> +33 7 88 40 80 04
-                </div>
-                <div style="display: flex; align-items: center; margin-bottom: 10px;">
-                    <span style="color: #22d3ee; margin-right: 10px; width: 20px;">📍</span> Aix-en-Provence
-                </div>
-                <div style="display: flex; align-items: center;">
-                    <span style="color: #22d3ee; margin-right: 10px; width: 20px;">🚗</span> Permis B, A2, A
-                </div>
-            </div>
-
-            <!-- Skills -->
-            <div style="margin-bottom: 30px;">
-                <h3 style="color: #22d3ee; border-bottom: 1px solid #0e7490; padding-bottom: 5px; margin-bottom: 15px; font-size: 16px; text-transform: uppercase;">Compétences</h3>
-                <div style="display: flex; flex-wrap: wrap; gap: 5px;">
-                    <span style="background: #1e293b; padding: 4px 8px; border-radius: 4px; font-size: 12px; border: 1px solid #334155;">Stratégie B2B/B2C</span>
-                    <span style="background: #1e293b; padding: 4px 8px; border-radius: 4px; font-size: 12px; border: 1px solid #334155;">Négociation</span>
-                    <span style="background: #1e293b; padding: 4px 8px; border-radius: 4px; font-size: 12px; border: 1px solid #334155;">Inbound</span>
-                    <span style="background: #1e293b; padding: 4px 8px; border-radius: 4px; font-size: 12px; border: 1px solid #334155;">SEO / Ads</span>
-                    <span style="background: #1e293b; padding: 4px 8px; border-radius: 4px; font-size: 12px; border: 1px solid #334155;">CRM</span>
-                    <span style="background: #1e293b; padding: 4px 8px; border-radius: 4px; font-size: 12px; border: 1px solid #334155;">IA Tools</span>
-                    <span style="background: #1e293b; padding: 4px 8px; border-radius: 4px; font-size: 12px; border: 1px solid #334155;">HTML / CSS</span>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Project 1 -->
+                    <div class="neon-border rounded-xl p-8 flex flex-col h-full reveal hover:bg-slate-800/50 cursor-pointer tilt-card">
+                        <div class="tech-corner tc-tl"></div><div class="tech-corner tc-tr"></div><div class="tech-corner tc-bl"></div><div class="tech-corner tc-br"></div>
+                        <div class="flex justify-between items-start mb-4"><span class="px-3 py-1 text-xs font-bold rounded bg-gradient-to-r from-green-400 to-emerald-600 text-white">TotalEnergies</span><i data-lucide="external-link" class="w-5 h-5 text-slate-500 hover:text-cyan-400 cursor-pointer"></i></div>
+                        <h3 class="text-2xl font-bold text-white mb-2" data-i18n="projects.p1.title">Optimisation E-Learning</h3>
+                        <div class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400 mb-4" data-i18n="projects.p1.metric">150k€ Économisés</div>
+                        <p class="text-slate-400 text-sm leading-relaxed mb-6 flex-grow" data-i18n="projects.p1.desc">Création complète d'un système de formation digital et distribution de badges, remplaçant des processus coûteux.</p>
+                        <div class="flex flex-wrap gap-2"><span class="text-xs text-slate-500 font-mono bg-slate-950 px-2 py-1 rounded border border-white/5">#GestionProjet</span><span class="text-xs text-slate-500 font-mono bg-slate-950 px-2 py-1 rounded border border-white/5">#ROI</span></div>
+                    </div>
+                    <!-- Project 2 -->
+                    <div class="neon-border rounded-xl p-8 flex flex-col h-full reveal cursor-pointer tilt-card" style="transition-delay: 100ms;">
+                        <div class="tech-corner tc-tl"></div><div class="tech-corner tc-tr"></div><div class="tech-corner tc-bl"></div><div class="tech-corner tc-br"></div>
+                        <div class="flex justify-between items-start mb-4"><span class="px-3 py-1 text-xs font-bold rounded bg-gradient-to-r from-blue-400 to-indigo-600 text-white">Création</span><i data-lucide="play-circle" class="w-5 h-5 text-slate-500 hover:text-cyan-400 cursor-pointer"></i></div>
+                        <h3 class="text-2xl font-bold text-white mb-2" data-i18n="projects.p2.title">Digital Factory</h3>
+                        <div class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-indigo-400 mb-4" data-i18n="projects.p2.metric">50+ Vidéos</div>
+                        <p class="text-slate-400 text-sm leading-relaxed mb-6 flex-grow" data-i18n="projects.p2.desc">Production massive de tutoriels et webinars pour digitaliser le savoir-faire interne de la plateforme.</p>
+                        <div class="flex flex-wrap gap-2"><span class="text-xs text-slate-500 font-mono bg-slate-950 px-2 py-1 rounded border border-white/5">#AdobePremiere</span><span class="text-xs text-slate-500 font-mono bg-slate-950 px-2 py-1 rounded border border-white/5">#Pédagogie</span></div>
+                    </div>
+                    <!-- Project 3 -->
+                    <div class="neon-border rounded-xl p-8 flex flex-col h-full reveal cursor-pointer tilt-card" style="transition-delay: 200ms;">
+                        <div class="tech-corner tc-tl"></div><div class="tech-corner tc-tr"></div><div class="tech-corner tc-bl"></div><div class="tech-corner tc-br"></div>
+                        <div class="flex justify-between items-start mb-4"><span class="px-3 py-1 text-xs font-bold rounded bg-gradient-to-r from-orange-400 to-red-600 text-white">Vignal Artru</span><i data-lucide="trending-up" class="w-5 h-5 text-slate-500 hover:text-cyan-400 cursor-pointer"></i></div>
+                        <h3 class="text-2xl font-bold text-white mb-2" data-i18n="projects.p3.title">Stratégie 360°</h3>
+                        <div class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-red-400 mb-4" data-i18n="projects.p3.metric">Croissance SEO</div>
+                        <p class="text-slate-400 text-sm leading-relaxed mb-6 flex-grow" data-i18n="projects.p3.desc">Refonte de la visibilité numérique : SEO, SEA.</p>
+                        <div class="flex flex-wrap gap-2"><span class="text-xs text-slate-500 font-mono bg-slate-950 px-2 py-1 rounded border border-white/5">#SEO</span><span class="text-xs text-slate-500 font-mono bg-slate-950 px-2 py-1 rounded border border-white/5">#B2B</span></div>
+                    </div>
                 </div>
             </div>
+        </section>
 
-            <!-- Langues -->
-            <div style="margin-bottom: 30px;">
-                <h3 style="color: #22d3ee; border-bottom: 1px solid #0e7490; padding-bottom: 5px; margin-bottom: 15px; font-size: 16px; text-transform: uppercase;">Langues</h3>
-                <ul style="list-style: none; padding: 0; font-size: 13px;">
-                    <li style="display: flex; justify-content: space-between; margin-bottom: 5px;"><span>Français</span> <b style="color: #22d3ee;">Natif</b></li>
-                    <li style="display: flex; justify-content: space-between; margin-bottom: 5px;"><span>Anglais</span> <b style="color: #22d3ee;">Pro</b></li>
-                    <li style="display: flex; justify-content: space-between; margin-bottom: 5px;"><span>Espagnol</span> <b style="color: #94a3b8;">Base</b></li>
-                    <li style="display: flex; justify-content: space-between;"><span>Arabe</span> <b style="color: #94a3b8;">Base</b></li>
-                </ul>
-            </div>
-
-            <!-- Outils -->
-            <div>
-                <h3 style="color: #22d3ee; border-bottom: 1px solid #0e7490; padding-bottom: 5px; margin-bottom: 15px; font-size: 16px; text-transform: uppercase;">Outils</h3>
-                <p style="font-size: 12px; color: #cbd5e1;">Adobe Premiere, Photoshop, Office 365, Google Analytics, LinkedIn Sales Nav.</p>
-            </div>
-        </div>
-
-        <!-- Main Content Droite -->
-        <div class="cv-main">
-            <header style="margin-bottom: 30px; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px;">
-                <h1 style="font-size: 36px; font-weight: 900; text-transform: uppercase; color: #0f172a; margin: 0; line-height: 1;">JÂD ZORGUI</h1>
-                <h2 style="font-size: 18px; font-weight: 700; color: #0891b2; margin: 5px 0 15px 0; text-transform: uppercase;">Marketing Digital & Business Dev</h2>
-                <div style="background-color: #f8fafc; padding: 15px; border-left: 4px solid #06b6d4; border-radius: 4px; font-size: 13px; color: #475569; text-align: justify;">
-                    <strong>Profil :</strong> Expert en Marketing Digital et Business Development avec 5 ans d'expérience. Spécialisé dans la fusion entre données analytiques et créativité visuelle pour maximiser le ROI. Forte capacité d'adaptation en environnements internationaux et industriels.
+        <!-- PARCOURS -->
+        <section id="parcours" class="py-32 relative bg-slate-900/30 no-print">
+            <div class="max-w-5xl mx-auto px-6 relative">
+                <div class="text-center mb-16 reveal">
+                    <h2 class="text-4xl font-black uppercase text-white mb-2" data-i18n="sections.journey.title">Parcours</h2>
+                    <div class="flex justify-center gap-4 mt-6">
+                        <button onclick="switchTab('exp')" id="tab-exp" class="px-6 py-2 rounded-full text-sm font-bold bg-cyan-600 text-white transition-all shadow-lg">Expériences</button>
+                        <button onclick="switchTab('edu')" id="tab-edu" class="px-6 py-2 rounded-full text-sm font-bold bg-slate-800 text-slate-400 hover:text-white transition-all">Formation</button>
+                    </div>
                 </div>
-            </header>
-
-            <section style="margin-bottom: 30px;">
-                <h3 style="font-size: 18px; font-weight: 800; text-transform: uppercase; color: #0f172a; border-left: 4px solid #0891b2; padding-left: 10px; margin-bottom: 20px;">Expériences</h3>
+                <div class="absolute left-6 md:left-[25%] top-40 bottom-20 w-px bg-gradient-to-b from-transparent via-cyan-900 to-transparent hidden md:block"></div>
                 
-                <div style="margin-bottom: 20px;">
-                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px;">
-                        <span style="font-weight: 800; color: #0f172a; font-size: 16px;">TotalEnergies</span>
-                        <span style="font-size: 12px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; color: #475569;">2025 - Présent</span>
+                <div id="content-exp" class="space-y-12">
+                    <div class="relative reveal">
+                        <div class="neon-border bg-slate-900/80 p-8 rounded-xl relative group tilt-card">
+                            <div class="tech-corner tc-tl"></div><div class="tech-corner tc-tr"></div><div class="tech-corner tc-bl"></div><div class="tech-corner tc-br"></div>
+                            <div class="absolute top-0 right-0 bg-cyan-900/50 text-cyan-400 text-[10px] font-bold px-3 py-1 rounded-bl-xl border-l border-b border-cyan-500/30">★ TARGET ACHIEVED</div>
+                            <div class="flex flex-col md:flex-row gap-8 relative z-10">
+                                <div class="md:w-1/4 flex flex-col justify-start md:text-right"><span class="font-mono text-cyan-400 text-sm mb-1 block">Sept 2025 - Présent</span><h3 class="text-xl font-bold text-white mb-1">TotalEnergies</h3><div class="text-xs text-slate-500 flex items-center md:justify-end gap-1"><i data-lucide="map-pin" class="w-3 h-3"></i> La Mède</div></div>
+                                <div class="md:w-3/4 pl-6 border-l-2 border-slate-700/50 md:border-l-0 md:pl-8"><h4 class="text-lg font-bold text-white mb-3 flex items-center gap-2" data-i18n="exp.role1">Chargé de Marketing Digital (CDD)</h4><p class="text-slate-400 mb-6 text-sm leading-relaxed" data-i18n="exp.desc1">Recruté en CDD suite au succès de mon alternance.</p><ul class="space-y-2 text-sm text-slate-300"><li class="flex gap-2"><span class="text-cyan-500">›</span> <span data-i18n="exp.ach1_1">Gestion de projet à 100% en autonomie</span></li><li class="flex gap-2"><span class="text-cyan-500">›</span> <span data-i18n="exp.ach1_2">Création d'un système E-learning complet</span></li><li class="flex gap-2"><span class="text-cyan-500">›</span> <span data-i18n="exp.ach1_3">Déploiement d'un système de distribution de badges</span></li></ul></div>
+                            </div>
+                        </div>
                     </div>
-                    <div style="font-size: 14px; font-weight: 700; color: #0e7490;">Chargé de Marketing Digital (CDD)</div>
-                    <ul style="font-size: 12px; color: #334155; margin-top: 5px; padding-left: 15px;">
-                        <li>Gestion de projet en autonomie complète (Planification, Budget, Exécution).</li>
-                        <li>Déploiement d'un système E-learning pour 500+ collaborateurs.</li>
-                        <li>Digitalisation des processus de badges et sécurité sur site.</li>
-                    </ul>
+                    <!-- Autres expériences (abrégées pour clarté dans le code, mais présentes) -->
+                    <div class="relative reveal"><div class="neon-border bg-slate-900/80 p-8 rounded-xl relative group tilt-card"><div class="tech-corner tc-tl"></div><div class="tech-corner tc-tr"></div><div class="tech-corner tc-bl"></div><div class="tech-corner tc-br"></div><div class="absolute top-0 right-0 bg-slate-800/50 text-slate-400 text-[10px] font-bold px-3 py-1 rounded-bl-xl border-l border-b border-white/10">IN PROGRESS</div><div class="flex flex-col md:flex-row gap-8 relative z-10"><div class="md:w-1/4 flex flex-col justify-start md:text-right"><span class="font-mono text-cyan-400 text-sm mb-1 block">2023 - 2025</span><h3 class="text-xl font-bold text-white mb-1">TotalEnergies</h3></div><div class="md:w-3/4 pl-6 border-l-2 border-slate-700/50 md:border-l-0 md:pl-8"><h4 class="text-lg font-bold text-white mb-3 flex items-center gap-2" data-i18n="exp.role2">Alternant Digital & Excellence Ops</h4><ul class="space-y-3 text-sm text-slate-300"><li class="flex gap-2 items-center text-green-400 font-bold bg-green-900/20 p-2 rounded border border-green-500/30 w-fit"><i data-lucide="trending-up" class="w-4 h-4"></i> <span data-i18n="exp.ach2_1">Pilotage projet : 150 000€ économisés</span></li><li class="flex gap-2"><span class="text-cyan-500">›</span> <span data-i18n="exp.ach2_2">Création de +50 supports vidéo pédagogiques</span></li><li class="flex gap-2"><span class="text-cyan-500">›</span> <span data-i18n="exp.ach2_3">Digitalisation massive des supports de formation</span></li></ul></div></div></div></div>
+                    <div class="relative reveal"><div class="neon-border bg-slate-900/80 p-8 rounded-xl relative group tilt-card"><div class="tech-corner tc-tl"></div><div class="tech-corner tc-tr"></div><div class="tech-corner tc-bl"></div><div class="tech-corner tc-br"></div><div class="flex flex-col md:flex-row gap-8 relative z-10"><div class="md:w-1/4 flex flex-col justify-start md:text-right"><span class="font-mono text-cyan-400 text-sm mb-1 block">2021 - 2023</span><h3 class="text-xl font-bold text-white mb-1">Vignal Artru</h3></div><div class="md:w-3/4 pl-6 border-l-2 border-slate-700/50 md:border-l-0 md:pl-8"><h4 class="text-lg font-bold text-white mb-3 flex items-center gap-2" data-i18n="exp.role3">Marketing 360° (Alternance)</h4><p class="text-slate-400 mb-4 text-sm leading-relaxed">Gestion complète de la communication.</p><div class="grid grid-cols-2 gap-2 text-sm text-slate-300"><div class="flex gap-2"><span class="text-cyan-500">›</span> SEO / SEA</div><div class="flex gap-2"><span class="text-cyan-500">›</span> Community Mgmt</div></div></div></div></div></div>
+                    <div class="relative reveal"><div class="neon-border bg-slate-900/80 p-8 rounded-xl relative group tilt-card"><div class="tech-corner tc-tl"></div><div class="tech-corner tc-tr"></div><div class="tech-corner tc-bl"></div><div class="tech-corner tc-br"></div><div class="flex flex-col md:flex-row gap-8 relative z-10"><div class="md:w-1/4 flex flex-col justify-start md:text-right"><span class="font-mono text-cyan-400 text-sm mb-1 block">Fév 2020</span><h3 class="text-xl font-bold text-white mb-1">Veolia Oman</h3><div class="text-xs text-slate-500 flex items-center md:justify-end gap-1"><i data-lucide="map-pin" class="w-3 h-3"></i> Mascate</div></div><div class="md:w-3/4 pl-6 border-l-2 border-slate-700/50 md:border-l-0 md:pl-8"><h4 class="text-lg font-bold text-white mb-3 flex items-center gap-2" data-i18n="exp.role4">Business Developer (Stage)</h4><p class="text-slate-400 mb-2 text-sm leading-relaxed">Expérience internationale.</p><ul class="space-y-1 text-sm text-slate-300"><li class="flex gap-2"><span class="text-cyan-500">›</span> Anglais pro</li><li class="flex gap-2"><span class="text-cyan-500">›</span> Appels d'offres</li></ul></div></div></div></div>
                 </div>
+                
+                <div id="content-edu" class="space-y-8 hidden">
+                    <div class="grid md:grid-cols-2 gap-8"><div class="neon-border bg-slate-900/80 p-8 rounded-xl tilt-card"><div class="flex justify-between items-start mb-4"><i data-lucide="graduation-cap" class="w-10 h-10 text-purple-500"></i><span class="text-xs font-mono text-purple-400 border border-purple-500/30 px-2 py-1 rounded">2023 - 2025</span></div><h3 class="text-xl font-bold text-white mb-1">EURIDIS Business School</h3><h4 class="text-purple-200 text-sm font-bold mb-4" data-i18n="edu1">Master Marketing & Digital Business</h4><p class="text-slate-400 text-xs">Technologies numériques, budget.</p></div><div class="neon-border bg-slate-900/80 p-8 rounded-xl tilt-card"><div class="flex justify-between items-start mb-4"><i data-lucide="graduation-cap" class="w-10 h-10 text-purple-500"></i><span class="text-xs font-mono text-purple-400 border border-purple-500/30 px-2 py-1 rounded">2020 - 2023</span></div><h3 class="text-xl font-bold text-white mb-1">EGC Valence</h3><h4 class="text-purple-200 text-sm font-bold mb-4" data-i18n="edu2">Bachelor Marketing</h4><p class="text-slate-400 text-xs">Secteur DIGITAL.</p></div><div class="neon-border bg-slate-900/80 p-8 rounded-xl tilt-card"><div class="flex justify-between items-start mb-4"><i data-lucide="award" class="w-10 h-10 text-purple-500"></i><span class="text-xs font-mono text-purple-400 border border-purple-500/30 px-2 py-1 rounded">2020</span></div><h3 class="text-xl font-bold text-white mb-1">Lycée A. Triboulet</h3><h4 class="text-purple-200 text-sm font-bold mb-4" data-i18n="edu3">Bac S (Info)</h4><p class="text-slate-400 text-xs italic" data-i18n="edu3_detail">Obtenu à 16 ans</p></div><div class="neon-border bg-slate-900/80 p-8 rounded-xl tilt-card"><div class="flex justify-between items-start mb-4"><i data-lucide="award" class="w-10 h-10 text-purple-500"></i><span class="text-xs font-mono text-purple-400 border border-purple-500/30 px-2 py-1 rounded">2017</span></div><h3 class="text-xl font-bold text-white mb-1">Collège</h3><h4 class="text-purple-200 text-sm font-bold mb-4" data-i18n="edu4">Brevet</h4><p class="text-slate-400 text-xs italic" data-i18n="edu4_detail">Mention Très Bien</p></div></div>
+                </div>
+            </div>
+        </section>
 
-                <div style="margin-bottom: 20px;">
-                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px;">
-                        <span style="font-weight: 800; color: #0f172a; font-size: 16px;">TotalEnergies</span>
-                        <span style="font-size: 12px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; color: #475569;">2023 - 2025</span>
-                    </div>
-                    <div style="font-size: 14px; font-weight: 700; color: #0e7490;">Alternant Digital</div>
-                    <ul style="font-size: 12px; color: #334155; margin-top: 5px; padding-left: 15px;">
-                        <li><strong>150k€ économisés</strong> grâce à l'optimisation des processus de formation.</li>
-                        <li>Création de +50 supports vidéo pédagogiques (Tournage, Montage).</li>
-                        <li>Collaboration directe avec le Chef de Mission Excellence Opérationnelle.</li>
-                    </ul>
-                </div>
-
-                <div style="margin-bottom: 20px;">
-                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px;">
-                        <span style="font-weight: 800; color: #0f172a; font-size: 16px;">Vignal Artru Industries</span>
-                        <span style="font-size: 12px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; color: #475569;">2021 - 2023</span>
-                    </div>
-                    <div style="font-size: 14px; font-weight: 700; color: #0e7490;">Marketing 360°</div>
-                    <ul style="font-size: 12px; color: #334155; margin-top: 5px; padding-left: 15px;">
-                        <li>Refonte de la stratégie SEO/SEA : Augmentation du trafic web.</li>
-                        <li>Community Management & Création de contenu B2B.</li>
-                    </ul>
-                </div>
-
-                <div style="margin-bottom: 20px;">
-                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px;">
-                        <span style="font-weight: 800; color: #0f172a; font-size: 16px;">Veolia Oman</span>
-                        <span style="font-size: 12px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; color: #475569;">2020</span>
-                    </div>
-                    <div style="font-size: 14px; font-weight: 700; color: #0e7490;">Business Developer</div>
-                    <ul style="font-size: 12px; color: #334155; margin-top: 5px; padding-left: 15px;">
-                        <li>Contexte international (100% Anglais).</li>
-                        <li>Réponse aux appels d'offres et analyse de marché.</li>
-                    </ul>
-                </div>
-            </section>
-
-            <section>
-                <h3 style="font-size: 18px; font-weight: 800; text-transform: uppercase; color: #0f172a; border-left: 4px solid #0891b2; padding-left: 10px; margin-bottom: 20px;">Formation</h3>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-                    <div>
-                        <div style="font-weight: 800; font-size: 14px; color: #0f172a;">EURIDIS Business School</div>
-                        <div style="font-size: 12px; font-weight: 600; color: #0e7490;">Master Digital Business</div>
-                        <div style="font-size: 11px; color: #64748b;">2023-2025 • Aix-en-Provence</div>
-                    </div>
-                    <div>
-                        <div style="font-weight: 800; font-size: 14px; color: #0f172a;">EGC Valence</div>
-                        <div style="font-size: 12px; font-weight: 600; color: #0e7490;">Bachelor Marketing</div>
-                        <div style="font-size: 11px; color: #64748b;">2020-2023 • Valence</div>
-                    </div>
-                    <div>
-                        <div style="font-weight: 800; font-size: 14px; color: #0f172a;">Lycée A. Triboulet</div>
-                        <div style="font-size: 12px; font-weight: 600; color: #0e7490;">Bac S (Info)</div>
-                        <div style="font-size: 11px; color: #64748b; font-style: italic;">Obtenu à 16 ans</div>
-                    </div>
-                </div>
-            </section>
-        </div>
+        <!-- COMPÉTENCES -->
+        <section id="competences" class="py-32 reveal"><div class="max-w-7xl mx-auto px-6"><div class="mb-16 text-center"><h2 class="text-4xl font-black uppercase text-white mb-2" data-i18n="sections.skills.title">Compétences</h2></div><div class="grid grid-cols-1 md:grid-cols-3 gap-8"><div class="md:col-span-2 neon-border bg-slate-900/50 p-8 rounded-xl tilt-card"><h3 class="text-xl font-bold text-white mb-8 flex items-center gap-2 border-b border-white/10 pb-4"><i data-lucide="cpu" class="w-5 h-5 text-cyan-500"></i> <span data-i18n="sections.skills.hard">Hard Skills</span></h3><div class="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-8"><div class="skill-item"><div class="flex justify-between mb-2 text-sm font-bold text-slate-300"><span class="flex items-center gap-2" data-i18n="skills.b2b"><i data-lucide="briefcase" class="w-4 h-4 text-cyan-500"></i> Stratégie B2B</span><span class="text-cyan-400 font-mono">95%</span></div><div class="flex gap-1 h-2 skill-bar" data-level="95"></div></div><div class="skill-item"><div class="flex justify-between mb-2 text-sm font-bold text-slate-300"><span class="flex items-center gap-2" data-i18n="skills.negociation"><i data-lucide="users" class="w-4 h-4 text-purple-500"></i> Négociation</span><span class="text-purple-400 font-mono">90%</span></div><div class="flex gap-1 h-2 skill-bar" data-level="90" data-color="purple"></div></div><div class="skill-item"><div class="flex justify-between mb-2 text-sm font-bold text-slate-300"><span class="flex items-center gap-2" data-i18n="skills.inbound"><i data-lucide="target" class="w-4 h-4 text-cyan-500"></i> Inbound</span><span class="text-cyan-400 font-mono">90%</span></div><div class="flex gap-1 h-2 skill-bar" data-level="90"></div></div><div class="skill-item"><div class="flex justify-between mb-2 text-sm font-bold text-slate-300"><span class="flex items-center gap-2" data-i18n="skills.crm"><i data-lucide="database" class="w-4 h-4 text-purple-500"></i> CRM</span><span class="text-purple-400 font-mono">85%</span></div><div class="flex gap-1 h-2 skill-bar" data-level="85" data-color="purple"></div></div><div class="skill-item"><div class="flex justify-between mb-2 text-sm font-bold text-slate-300"><span class="flex items-center gap-2" data-i18n="skills.seo"><i data-lucide="globe" class="w-4 h-4 text-cyan-500"></i> SEO / Ads</span><span class="text-cyan-400 font-mono">90%</span></div><div class="flex gap-1 h-2 skill-bar" data-level="90"></div></div><div class="skill-item"><div class="flex justify-between mb-2 text-sm font-bold text-slate-300"><span class="flex items-center gap-2" data-i18n="skills.social"><i data-lucide="share-2" class="w-4 h-4 text-cyan-500"></i> Social Selling</span><span class="text-cyan-400 font-mono">90%</span></div><div class="flex gap-1 h-2 skill-bar" data-level="90"></div></div><div class="skill-item"><div class="flex justify-between mb-2 text-sm font-bold text-slate-300"><span class="flex items-center gap-2"><i data-lucide="code" class="w-4 h-4 text-cyan-500"></i> HTML / CSS</span><span class="text-cyan-400 font-mono">90%</span></div><div class="flex gap-1 h-2 skill-bar" data-level="90"></div></div><div class="skill-item"><div class="flex justify-between mb-2 text-sm font-bold text-slate-300"><span class="flex items-center gap-2" data-i18n="skills.ia"><i data-lucide="cpu" class="w-4 h-4 text-purple-500"></i> IA</span><span class="text-purple-400 font-mono">99%</span></div><div class="flex gap-1 h-2 skill-bar" data-level="99" data-color="purple"></div></div></div></div><div class="space-y-6"><div class="neon-border bg-slate-900/50 p-8 rounded-xl h-full flex flex-col tilt-card"><h3 class="text-lg font-bold text-white mb-6 flex items-center gap-2"><i data-lucide="languages" class="w-5 h-5 text-purple-500"></i> <span data-i18n="sections.skills.lang">Langues</span></h3><div class="grid grid-cols-2 gap-6 justify-items-center mb-8"><div class="lang-ring" data-flag="FR" data-pct="100" data-name-fr="FRANÇAIS" data-name-en="FRENCH" data-i18n-level="lang.natif"></div><div class="lang-ring" data-flag="AN" data-pct="75" data-name-fr="ANGLAIS" data-name-en="ENGLISH" data-i18n-level="lang.pro"></div><div class="lang-ring" data-flag="ES" data-pct="40" data-name-fr="ESPAGNOL" data-name-en="SPANISH" data-i18n-level="lang.basic" data-color="purple"></div><div class="lang-ring" data-flag="AR" data-pct="40" data-name-fr="ARABE" data-name-en="ARABIC" data-i18n-level="lang.basic" data-color="purple"></div></div><div class="border-t border-white/10 pt-6 mt-auto"><h3 class="text-sm font-bold text-slate-400 mb-4 uppercase tracking-widest" data-i18n="sections.skills.soft">Savoir-Être</h3><div class="flex flex-wrap gap-2" id="soft-skills-container"></div></div></div></div></div></div></section><section id="avis" class="py-32 reveal"><div class="max-w-5xl mx-auto px-6"><SectionTitle class="text-center mb-16"><h2 class="text-4xl font-black uppercase text-white mb-2" data-i18n="sections.reviews.title">Recommandations</h2></SectionTitle><div class="grid md:grid-cols-2 gap-8"><div class="neon-border bg-slate-900/90 p-8 rounded-xl relative tilt-card cursor-pointer hover:bg-slate-800 transition-colors" onclick="openModal('timof')"><i data-lucide="quote" class="w-10 h-10 text-cyan-900 absolute top-4 left-4"></i><p class="text-slate-300 italic mb-6 relative z-10 leading-relaxed text-sm pt-4" data-i18n="reviews.1">"Jâd s'est imposé comme un véritable moteur..."</p><div class="flex items-center gap-4 border-t border-slate-800 pt-6"><div class="w-10 h-10 bg-slate-800 rounded flex items-center justify-center text-white font-bold text-sm">T</div><div><h4 class="font-bold text-white text-sm">Timof Langenhuijsen</h4><p class="text-[10px] text-cyan-500 uppercase tracking-wider font-bold">TotalEnergies</p></div></div></div><div class="neon-border bg-slate-900/90 p-8 rounded-xl relative tilt-card cursor-pointer hover:bg-slate-800 transition-colors" onclick="openModal('helene')"><i data-lucide="quote" class="w-10 h-10 text-cyan-900 absolute top-4 left-4"></i><p class="text-slate-300 italic mb-6 relative z-10 leading-relaxed text-sm pt-4" data-i18n="reviews.2">"Jâd a su s'adapter rapidement..."</p><div class="flex items-center gap-4 border-t border-slate-800 pt-6"><div class="w-10 h-10 bg-slate-800 rounded flex items-center justify-center text-white font-bold text-sm">H</div><div><h4 class="font-bold text-white text-sm">Hélène Coulon</h4><p class="text-[10px] text-cyan-500 uppercase tracking-wider font-bold">Veolia Oman</p></div></div></div></div></div></section><section id="contact" class="py-32 bg-slate-950"><div class="max-w-4xl mx-auto px-6 text-center"><h2 class="text-4xl font-black text-white mb-6" data-i18n="contact.title">Prêt à collaborer ?</h2><p class="text-slate-400 mb-12 max-w-xl mx-auto text-lg" data-i18n="contact.text">Actuellement disponible.</p><div class="flex flex-col md:flex-row gap-6 justify-center items-center mb-10"><a href="mailto:jad.zorgui07@gmail.com" class="px-8 py-4 bg-cyan-600 rounded-lg text-white font-bold hover:bg-cyan-500 transition-all flex items-center gap-2 hover:scale-105 shadow-lg shadow-cyan-500/20"><i data-lucide="mail" class="w-4 h-4"></i> jad.zorgui07@gmail.com</a><a href="tel:+33788408004" class="px-8 py-4 bg-slate-800 border border-slate-600 rounded-lg text-white font-bold hover:bg-slate-700 transition-all flex items-center gap-2 hover:scale-105"><i data-lucide="phone" class="w-4 h-4"></i> +33 7 88 40 80 04</a><a href="https://www.linkedin.com/in/j%C3%A2d-zorgui/" target="_blank" class="px-8 py-4 bg-slate-800 border border-slate-600 rounded-lg text-white font-bold hover:bg-slate-700 transition-all flex items-center gap-2 hover:scale-105"><i data-lucide="linkedin" class="w-4 h-4"></i> LinkedIn</a></div><div class="text-slate-500 text-sm flex flex-col items-center gap-2"><div>Aix-en-Provence <span class="text-cyan-500 mx-2">•</span> Digital Portfolio</div><div class="flex items-center gap-2 text-slate-400 border border-slate-800 px-3 py-1 rounded-full text-xs"><i data-lucide="car" class="w-3 h-3"></i> Permis B, A2, A</div></div></div></section>
     </div>
 
     <!-- BOUTON RETOUR HAUT -->
-    <button onclick="window.scrollTo({top:0, behavior:'smooth'})" class="fixed bottom-8 right-8 p-3 rounded-full bg-cyan-600 text-white shadow-lg hover:bg-cyan-500 z-50 transition-colors animate-bounce no-print">
+    <button onclick="window.scrollTo({top:0, behavior:'smooth'})" class="fixed bottom-8 right-8 p-3 rounded-full bg-cyan-600 text-white shadow-lg hover:bg-cyan-500 z-50 transition-colors animate-bounce">
         <i data-lucide="arrow-up" class="w-6 h-6"></i>
     </button>
 
     <!-- LOGIQUE JS -->
     <script>
-        // 1. Initialisation des icônes
         lucide.createIcons();
 
-        // 2. Fonction de téléchargement PDF
-        function downloadPDF() {
-            const element = document.getElementById('cv-template');
-            
-            const opt = {
-              margin:       0,
-              filename:     'CV_Jad_Zorgui.pdf',
-              image:        { type: 'jpeg', quality: 0.98 },
-              html2canvas:  { scale: 2, useCORS: true },
-              jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
-            };
+        // --- Données des Avis pour la Modale ---
+        const reviewsData = {
+            timof: {
+                name: "Timof Langenhuijsen",
+                role: "Chef de mission Excellence Opérationnelle @ TotalEnergies",
+                text: "Jâd s'est imposé comme un véritable moteur dans notre démarche de digitalisation. Sa rigueur, sa créativité et son sens de l'initiative font de lui un collaborateur précieux. Je suis convaincu qu'il saura être un atout majeur pour toute organisation souhaitant développer sa présence digitale."
+            },
+            helene: {
+                name: "Hélène Coulon",
+                role: "Project Manager @ Veolia Oman",
+                text: "Jâd a su s'adapter rapidement aux procédures très spécifiques de l'entreprise. Mon équipe a rapidement su estimer sa rigueur et sa motivation qui ont fait de lui un stagiaire efficace et autonome sur ses missions de développement commercial."
+            }
+        };
 
-            // Génération du PDF
-            html2pdf().set(opt).from(element).save();
+        // --- Fonctions Modale ---
+        function openModal(id) {
+            const data = reviewsData[id];
+            if(!data) return;
+            
+            document.getElementById('modal-author').innerText = data.name;
+            document.getElementById('modal-role').innerText = data.role;
+            document.getElementById('modal-text').innerText = data.text;
+            document.getElementById('modal-avatar').innerText = data.name.charAt(0);
+            
+            document.getElementById('review-modal').classList.add('active');
         }
 
-        // 3. Gestion de l'effet 3D Tilt sur les cartes
+        function closeModal(e, force) {
+            if (force || e.target.id === 'review-modal') {
+                document.getElementById('review-modal').classList.remove('active');
+            }
+        }
+
+        // --- Effet 3D Tilt ---
         document.addEventListener('mousemove', (e) => {
             document.querySelectorAll('.tilt-card').forEach(card => {
                 const rect = card.getBoundingClientRect();
                 const x = e.clientX - rect.left;
                 const y = e.clientY - rect.top;
-                
                 if (x > -50 && x < rect.width + 50 && y > -50 && y < rect.height + 50) {
-                    const centerX = rect.width / 2;
-                    const centerY = rect.height / 2;
-                    const rotateX = ((y - centerY) / centerY) * -5;
-                    const rotateY = ((x - centerX) / centerX) * 5;
-
+                    const rotateX = ((y - rect.height/2) / rect.height/2) * -5;
+                    const rotateY = ((x - rect.width/2) / rect.width/2) * 5;
                     card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
                 } else {
                     card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0)';
@@ -435,91 +400,50 @@
             });
         });
 
-        // 4. Gestion du scroll fluide
-        document.querySelectorAll('.nav-link, .nav-link-mobile').forEach(anchor => {
-            anchor.addEventListener('click', function (e) {
-                e.preventDefault();
-                const targetId = this.getAttribute('href');
-                const targetElement = document.querySelector(targetId);
-                
-                if (targetElement) {
-                    const headerOffset = 100;
-                    const elementPosition = targetElement.getBoundingClientRect().top;
-                    const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-        
-                    window.scrollTo({
-                        top: offsetPosition,
-                        behavior: "smooth"
-                    });
-                    document.getElementById('mobile-menu').classList.add('hidden');
-                }
-            });
-        });
+        // --- Scroll Reveal ---
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('active'); });
+        }, { threshold: 0.1 });
 
-        // 5. Séquence de démarrage (PARTICLES)
+        // --- Particules & Loader ---
         document.addEventListener('DOMContentLoaded', () => {
             const particleCanvas = document.getElementById('particle-canvas');
             const pCtx = particleCanvas.getContext('2d');
-            
             let particles = [];
             let width, height;
-            const text = "JÂD ZORGUI";
             
             function initParticles() {
                 width = window.innerWidth;
                 height = window.innerHeight;
                 particleCanvas.width = width;
                 particleCanvas.height = height;
-                
                 particles = [];
-
+                
+                // Création du texte en pixels
                 const tempCanvas = document.createElement('canvas');
                 const tempCtx = tempCanvas.getContext('2d');
                 tempCanvas.width = width;
                 tempCanvas.height = height;
-
                 tempCtx.font = '900 100px "JetBrains Mono"';
                 if (width < 768) tempCtx.font = '900 50px "JetBrains Mono"';
-                
                 tempCtx.textAlign = 'center';
                 tempCtx.textBaseline = 'middle';
-                
                 const gradient = tempCtx.createLinearGradient(0, 0, width, 0);
                 gradient.addColorStop(0, '#22d3ee');
-                gradient.addColorStop(0.5, '#8b5cf6');
-                gradient.addColorStop(1, '#06b6d4');
+                gradient.addColorStop(1, '#8b5cf6');
                 tempCtx.fillStyle = gradient;
+                tempCtx.fillText("JÂD ZORGUI", width/2, height/2);
                 
-                tempCtx.fillText(text, width / 2, height / 2);
-
-                const density = 4;
-                const imageData = tempCtx.getImageData(0, 0, width, height);
-                const data = imageData.data;
-
-                for (let y = 0; y < height; y += density) {
-                    for (let x = 0; x < width; x += density) {
-                        const index = (y * width + x) * 4;
-                        const alpha = data[index + 3];
-                        
-                        if (alpha > 128) {
-                            const red = data[index];
-                            const green = data[index + 1];
-                            const blue = data[index + 2];
-                            const color = `rgb(${red}, ${green}, ${blue})`;
-
-                            const startX = Math.random() * width;
-                            const startY = Math.random() * height;
-
+                const imageData = tempCtx.getImageData(0, 0, width, height).data;
+                for(let y=0; y<height; y+=4) {
+                    for(let x=0; x<width; x+=4) {
+                        const i = (y*width + x)*4;
+                        if(imageData[i+3] > 128) {
                             particles.push({
-                                x: startX,
-                                y: startY,
-                                targetX: x,
-                                targetY: y,
-                                vx: (Math.random() - 0.5) * 2,
-                                vy: (Math.random() - 0.5) * 2,
-                                color: color,
-                                size: Math.random() * 2 + 1,
-                                settled: false
+                                x: Math.random() * width,
+                                y: Math.random() * height,
+                                tx: x, ty: y,
+                                color: `rgb(${imageData[i]},${imageData[i+1]},${imageData[i+2]})`
                             });
                         }
                     }
@@ -527,52 +451,65 @@
             }
 
             function animateParticles() {
-                pCtx.fillStyle = 'rgba(2, 6, 23, 0.2)'; 
-                pCtx.fillRect(0, 0, width, height);
-
+                pCtx.clearRect(0, 0, width, height);
                 particles.forEach(p => {
-                    const dx = p.targetX - p.x;
-                    const dy = p.targetY - p.y;
-                    const dist = Math.sqrt(dx * dx + dy * dy);
-
-                    if (dist > 1) {
-                        p.x += dx * 0.08;
-                        p.y += dy * 0.08;
-                    } else {
-                        p.x = p.targetX;
-                        p.y = p.targetY;
-                    }
-
+                    p.x += (p.tx - p.x) * 0.08;
+                    p.y += (p.ty - p.y) * 0.08;
                     pCtx.fillStyle = p.color;
-                    pCtx.beginPath();
-                    pCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                    pCtx.fill();
+                    pCtx.fillRect(p.x, p.y, 2, 2);
                 });
-
-                if (!document.body.classList.contains('loaded')) {
-                    requestAnimationFrame(animateParticles);
-                }
+                if(!document.body.classList.contains('loaded')) requestAnimationFrame(animateParticles);
             }
 
             initParticles();
-            setTimeout(() => { animateParticles(); }, 100);
+            setTimeout(animateParticles, 100);
+            
+            // Fin loader
             setTimeout(() => {
                 document.body.classList.add('loaded');
                 document.body.classList.remove('loading');
-            }, 3500);
+            }, 2500);
+
+            // Init Components
+            renderSoftSkills();
+            renderSkillBars();
+            renderLanguageRings();
+            typeWriter();
+            document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
             window.addEventListener('resize', initParticles);
         });
 
-        // 6. Gestion Langue
+        // --- Background Canvas ---
+        const bgCanvas = document.getElementById('bgCanvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        let inc = 0;
+        function resizeBg() { bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeBg);
+        resizeBg();
+        function animateBg() {
+            bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+            const g = bgCtx.createLinearGradient(0, 0, 0, bgCanvas.height);
+            g.addColorStop(0, '#020617'); g.addColorStop(1, '#0f172a');
+            bgCtx.fillStyle = g; bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+            
+            bgCtx.beginPath();
+            for(let i=0; i<bgCanvas.width; i++) bgCtx.lineTo(i, bgCanvas.height*0.8 + Math.sin(i*0.005 + inc)*50);
+            bgCtx.strokeStyle = 'rgba(6, 182, 212, 0.1)'; bgCtx.stroke();
+            inc += 0.02;
+            requestAnimationFrame(animateBg);
+        }
+        animateBg();
+
+        // --- Shared JS Logic ---
         let currentLang = 'fr';
         const translations = {
-             fr: {
+            fr: {
                 "nav.journey": "Parcours", "nav.projects": "Projets", "nav.skills": "Compétences", "nav.reviews": "Avis", "nav.contact": "Contact",
                 "hero.availability": "Disponible 9 Février 2026",
                 "hero.data_driven": "Data Driven", "hero.strategic": "Stratégique", "hero.creative": "Créatif",
                 "hero.bio": "Expert en Marketing Digital et Business Development. Je fusionne analytique et créativité pour des résultats concrets.",
                 "hero.cta_projects": "Voir mes projets", "hero.cta_cv": "Télécharger CV",
-                "statExp": "Expérience", "statProjects": "Projets", "statLang": "Langues", "statInt": "International",
+                "stats.exp": "Expérience", "stats.projects": "Projets", "stats.lang": "Langues", "stats.intl": "Expériences Inter.",
                 "sections.projects.title": "Success Stories", "sections.projects.subtitle": "Projets à fort impact",
                 "projects.p1.title": "Optimisation E-Learning", "projects.p1.metric": "150k€ Économisés", "projects.p1.desc": "Création complète d'un système de formation digital et distribution de badges.",
                 "projects.p2.title": "Digital Factory", "projects.p2.metric": "50+ Vidéos", "projects.p2.desc": "Production massive de tutoriels et webinars.",
@@ -587,8 +524,8 @@
                 "skills.b2b": "Stratégie B2B & B2C", "skills.negociation": "Négociation & Vente", "skills.inbound": "Inbound Marketing", "skills.crm": "CRM & Automation", "skills.seo": "SEO / SEA / Ads", "skills.social": "Social Selling",
                 "lang.natif": "NATIF", "lang.pro": "PRO", "lang.basic": "BASE",
                 "sections.reviews.title": "Recommandations", "sections.reviews.subtitle": "Feedback Professionnel",
-                "reviews.1": "\"Jâd s'est imposé comme un véritable moteur dans notre démarche de digitalisation. Sa rigueur, sa créativité et son sens de l'initiative font de lui un collaborateur précieux.\"",
-                "reviews.2": "\"Jâd a su s'adapter rapidement aux procédures très spécifiques. Mon équipe a rapidement su estimer sa rigueur et sa motivation.\"",
+                "reviews.1": "\"Jâd s'est imposé comme un véritable moteur...\"",
+                "reviews.2": "\"Jâd a su s'adapter rapidement...\"",
                 "contact.title": "Prêt à collaborer ?", "contact.text": "Actuellement disponible pour de nouveaux challenges à partir de Février 2026. Discutons de vos objectifs digitaux."
             },
             en: {
@@ -597,7 +534,7 @@
                 "hero.data_driven": "Data Driven", "hero.strategic": "Strategic", "hero.creative": "Creative",
                 "hero.bio": "Digital Marketing & Business Dev Expert. Merging analytics and creativity for concrete results.",
                 "hero.cta_projects": "See My Work", "hero.cta_cv": "Download Resume",
-                "statExp": "Experience", "statProjects": "Projects", "statLang": "Languages", "statInt": "International",
+                "stats.exp": "Experience", "stats.projects": "Projects", "stats.lang": "Languages", "stats.intl": "Intl. Experience",
                 "sections.projects.title": "Success Stories", "sections.projects.subtitle": "High Impact Projects",
                 "projects.p1.title": "E-Learning Optimization", "projects.p1.metric": "€150k Saved", "projects.p1.desc": "Complete creation of a digital training and badge system.",
                 "projects.p2.title": "Digital Factory", "projects.p2.metric": "50+ Videos", "projects.p2.desc": "Mass production of tutorials and webinars.",
@@ -612,146 +549,103 @@
                 "skills.b2b": "B2B & B2C Strategy", "skills.negociation": "Negotiation & Sales", "skills.inbound": "Inbound Marketing", "skills.crm": "CRM & Automation", "skills.seo": "SEO / SEA / Ads", "skills.social": "Social Selling",
                 "lang.natif": "NATIVE", "lang.pro": "PRO", "lang.basic": "BASIC",
                 "sections.reviews.title": "Recommendations", "sections.reviews.subtitle": "Professional Feedback",
-                "reviews.1": "\"Jâd established himself as a real driving force in our digitalization process. His rigor, creativity, and sense of initiative make him a valuable collaborator.\"",
-                "reviews.2": "\"Jâd was able to adapt quickly to very specific procedures. My team quickly appreciated his rigor and motivation.\"",
+                "reviews.1": "\"Jâd established himself as a real driving force...\"",
+                "reviews.2": "\"Jâd was able to adapt quickly...\"",
                 "contact.title": "Ready to collaborate?", "contact.text": "Currently available for new challenges starting February 2026. Let's discuss your digital goals."
             }
+        };
+
+        const softSkills = {
+            fr: ["Autonome", "Leadership", "Créatif", "Proactif", "Visionnaire", "Persévérant"],
+            en: ["Autonomous", "Leadership", "Creative", "Proactive", "Visionary", "Persistent"]
         };
 
         function toggleLanguage() {
             currentLang = currentLang === 'fr' ? 'en' : 'fr';
             document.getElementById('lang-text').innerText = currentLang.toUpperCase();
             document.getElementById('lang-text-mobile').innerText = currentLang.toUpperCase();
+            
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const key = el.getAttribute('data-i18n');
-                if (translations[currentLang][key]) el.innerText = translations[currentLang][key];
+                if(translations[currentLang][key]) el.innerText = translations[currentLang][key];
             });
-            // Update Soft Skills
-            const softSkills = currentLang === 'fr' 
-                ? ["Autonome", "Leadership", "Créatif", "Proactif", "Visionnaire", "Persévérant"]
-                : ["Autonomous", "Leadership", "Creative", "Proactive", "Visionary", "Persistent"];
-            document.getElementById('soft-skills-container').innerHTML = softSkills.map(s => 
-                `<span class="px-3 py-1.5 bg-slate-700/50 rounded text-xs border border-slate-600 text-slate-300 hover:bg-purple-900/30 hover:border-purple-500/50 hover:text-white transition-all cursor-default">${s}</span>`
-            ).join('');
-            
-            // Update Language Rings Text
-            document.querySelectorAll('.lang-ring').forEach(el => {
-                const levelKey = el.getAttribute('data-i18n-level');
-                el.querySelector('span:last-child').innerText = translations[currentLang][levelKey];
-            });
+            renderSoftSkills();
+            renderLanguageRings();
         }
 
-        // Render Initial Dynamic Content
-        function renderContent() {
-            // Soft Skills
-            const softSkills = ["Autonome", "Leadership", "Créatif", "Proactif", "Visionnaire", "Persévérant"];
-            document.getElementById('soft-skills-container').innerHTML = softSkills.map(s => 
-                `<span class="px-3 py-1.5 bg-slate-700/50 rounded text-xs border border-slate-600 text-slate-300 hover:bg-purple-900/30 hover:border-purple-500/50 hover:text-white transition-all cursor-default">${s}</span>`
-            ).join('');
+        function renderSoftSkills() {
+            const skills = currentLang === 'fr' 
+                ? ["Autonome", "Leadership", "Créatif", "Proactif", "Visionnaire", "Persévérant"]
+                : ["Autonomous", "Leadership", "Creative", "Proactive", "Visionary", "Persistent"];
+            document.getElementById('soft-skills-container').innerHTML = skills.map(s => `<span class="px-3 py-1.5 bg-slate-700/50 rounded text-xs border border-slate-600 text-slate-300 hover:bg-purple-900/30 hover:border-purple-500/50 hover:text-white transition-all cursor-default">${s}</span>`).join('');
+        }
 
-            // Skill Bars
+        function renderSkillBars() {
             document.querySelectorAll('.skill-bar').forEach(el => {
                 const level = parseInt(el.getAttribute('data-level'));
                 const color = el.getAttribute('data-color') || 'cyan';
-                const segments = Math.floor(level / 5);
+                const segments = Math.floor(level/5);
                 let html = '';
                 for(let i=0; i<20; i++) {
-                    const active = i < segments;
-                    const bgClass = active ? (color === 'purple' ? 'bg-purple-500 shadow-[0_0_5px_purple]' : 'bg-cyan-500') : 'bg-slate-700';
-                    const opacity = active ? '1' : '0.3';
-                    html += `<div class="flex-1 rounded-full ${bgClass}" style="opacity: ${opacity}"></div>`;
+                    const bg = i < segments ? (color === 'purple' ? 'bg-purple-500 shadow-[0_0_5px_purple]' : 'bg-cyan-500') : 'bg-slate-700';
+                    html += `<div class="flex-1 rounded-full ${bg}" style="opacity: ${i<segments?1:0.3}"></div>`;
                 }
                 el.innerHTML = html;
             });
+        }
 
-            // Lang Rings
+        function renderLanguageRings() {
+            const texts = translations[currentLang];
             document.querySelectorAll('.lang-ring').forEach(el => {
                 const flag = el.getAttribute('data-flag');
                 const pct = el.getAttribute('data-pct');
-                const levelKey = el.getAttribute('data-i18n-level');
+                const level = texts[el.getAttribute('data-i18n-level')];
+                const name = currentLang === 'fr' ? el.getAttribute('data-name-fr') : el.getAttribute('data-name-en');
                 const color = el.getAttribute('data-color') || 'cyan';
-                const radius = 28;
-                const circumference = 2 * Math.PI * radius;
-                const offset = circumference - (pct / 100) * circumference;
-                const colorClass = color === 'purple' ? 'text-purple-500' : 'text-cyan-500';
-                const textClass = color === 'purple' ? 'text-purple-200' : 'text-cyan-200';
-
+                const r = 28, c = 2 * Math.PI * r;
+                const offset = c - (pct/100)*c;
+                const colorCls = color === 'purple' ? 'text-purple-500' : 'text-cyan-500';
+                
                 el.innerHTML = `
                     <div class="relative w-24 h-24 flex items-center justify-center">
                         <svg class="w-full h-full transform -rotate-90">
-                            <circle cx="48" cy="48" r="${radius}" stroke="#1e293b" stroke-width="4" fill="transparent"/>
-                            <circle cx="48" cy="48" r="${radius}" stroke="currentColor" stroke-width="4" fill="transparent" stroke-dasharray="${circumference}" stroke-dashoffset="${offset}" class="${colorClass} drop-shadow-[0_0_8px_currentColor] transition-all duration-1000"/>
+                            <circle cx="48" cy="48" r="${r}" stroke="#1e293b" stroke-width="4" fill="transparent"/>
+                            <circle cx="48" cy="48" r="${r}" stroke="currentColor" stroke-width="4" fill="transparent" stroke-dasharray="${c}" stroke-dashoffset="${offset}" class="${colorCls} drop-shadow-[0_0_8px_currentColor] transition-all duration-1000"/>
                         </svg>
-                        <div class="absolute inset-0 flex flex-col items-center justify-center"><span class="text-3xl mb-1">${flag}</span></div>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center"><span class="text-2xl font-bold">${flag}</span></div>
                     </div>
-                    <span class="mt-1 font-bold ${textClass} text-sm uppercase tracking-wider">${translations['fr'][levelKey]}</span>
+                    <div class="text-center mt-2">
+                        <div class="text-xs font-bold text-white uppercase tracking-wider">${name}</div>
+                        <div class="text-[10px] font-bold ${color === 'purple' ? 'text-purple-300' : 'text-cyan-300'} uppercase">${level}</div>
+                    </div>
                 `;
             });
         }
-        renderContent();
 
         // Typewriter
         const roles = ["Marketing Digital", "Business Dev", "Créateur de Contenu", "Stratège"];
-        let roleIndex = 0, charIndex = 0, isDeleting = false;
+        let rIdx = 0, cIdx = 0, isDel = false;
         function typeWriter() {
-            const currentRole = roles[roleIndex];
             const target = document.getElementById('typewriter');
-            if (isDeleting) { target.textContent = currentRole.substring(0, charIndex - 1); charIndex--; } 
-            else { target.textContent = currentRole.substring(0, charIndex + 1); charIndex++; }
+            const role = roles[rIdx];
+            if(isDel) { target.textContent = role.substring(0, cIdx-1); cIdx--; }
+            else { target.textContent = role.substring(0, cIdx+1); cIdx++; }
             
-            if (!isDeleting && charIndex === currentRole.length) setTimeout(() => isDeleting = true, 2000);
-            else if (isDeleting && charIndex === 0) { isDeleting = false; roleIndex = (roleIndex + 1) % roles.length; }
-            setTimeout(typeWriter, isDeleting ? 50 : 100);
+            if(!isDel && cIdx === role.length) setTimeout(() => isDel = true, 2000);
+            else if(isDel && cIdx === 0) { isDel = false; rIdx = (rIdx+1)%roles.length; }
+            setTimeout(typeWriter, isDel ? 50 : 100);
         }
-        typeWriter();
 
-        // Scroll Reveal
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('active'); });
-        }, { threshold: 0.1 });
-        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
-
-        // Background Animation
-        const canvas = document.getElementById('bgCanvas');
-        const ctx = canvas.getContext('2d');
-        let increment = 0;
-        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-        function animateCanvas() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-            gradient.addColorStop(0, '#020617'); gradient.addColorStop(1, '#0f172a');
-            ctx.fillStyle = gradient; ctx.fillRect(0, 0, canvas.width, canvas.height);
-            const drawWave = (y, wavelength, amplitude, color, speed) => {
-                ctx.beginPath(); ctx.moveTo(0, canvas.height);
-                for (let i = 0; i < canvas.width; i++) ctx.lineTo(i, y + Math.sin(i * wavelength + increment * speed) * amplitude);
-                ctx.lineTo(canvas.width, canvas.height); ctx.fillStyle = color; ctx.fill();
-            };
-            drawWave(canvas.height * 0.7, 0.003, 100, 'rgba(147, 51, 234, 0.05)', 0.01);
-            drawWave(canvas.height * 0.8, 0.006, 60, 'rgba(6, 182, 212, 0.1)', 0.02);
-            increment += 1; requestAnimationFrame(animateCanvas);
+        function switchTab(t) {
+            document.getElementById('content-exp').classList.toggle('hidden', t!=='exp');
+            document.getElementById('content-edu').classList.toggle('hidden', t!=='edu');
+            document.getElementById('tab-exp').className = t==='exp' ? "px-6 py-2 rounded-full text-sm font-bold bg-cyan-600 text-white transition-all shadow-lg" : "px-6 py-2 rounded-full text-sm font-bold bg-slate-800 text-slate-400 hover:text-white transition-all";
+            document.getElementById('tab-edu').className = t==='edu' ? "px-6 py-2 rounded-full text-sm font-bold bg-cyan-600 text-white transition-all shadow-lg" : "px-6 py-2 rounded-full text-sm font-bold bg-slate-800 text-slate-400 hover:text-white transition-all";
         }
-        animateCanvas();
 
-        // Tab Switching
-        function switchTab(tab) {
-            const exp = document.getElementById('content-exp');
-            const edu = document.getElementById('content-edu');
-            const btnExp = document.getElementById('tab-exp');
-            const btnEdu = document.getElementById('tab-edu');
-
-            if (tab === 'exp') {
-                exp.classList.remove('hidden'); edu.classList.add('hidden');
-                btnExp.className = "px-6 py-2 rounded-full text-sm font-bold bg-cyan-600 text-white transition-all shadow-lg";
-                btnEdu.className = "px-6 py-2 rounded-full text-sm font-bold bg-slate-800 text-slate-400 hover:text-white transition-all";
-            } else {
-                exp.classList.add('hidden'); edu.classList.remove('hidden');
-                btnEdu.className = "px-6 py-2 rounded-full text-sm font-bold bg-cyan-600 text-white transition-all shadow-lg";
-                btnExp.className = "px-6 py-2 rounded-full text-sm font-bold bg-slate-800 text-slate-400 hover:text-white transition-all";
-            }
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
         }
-        function toggleMobileMenu() { document.getElementById('mobile-menu').classList.toggle('hidden'); }
     </script>
 </body>
 </html>
